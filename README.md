@@ -22,16 +22,17 @@
 |---|---|
 | バックエンド | PHP 8.4、Laravel 13 |
 | フロントエンド | React 19、TypeScript、Inertia 3、Tailwind CSS 4 |
-| DB | PostgreSQL 18 |
+| DB | PostgreSQL 18（本番は Neon） |
 | 認証 | Laravel Fortify |
 | 開発環境 | Laravel Sail（Docker） |
-| インフラ | Fly.io、Cloudflare（DNS、プロキシ、メールの転送）、Resend（メール送信）、Tigris（バックアップ） |
+| インフラ | Fly.io、Neon（DB）、Cloudflare（DNS、プロキシ、メールの転送）、Resend（メール送信）、Tigris（バックアップ） |
 | CI/CD | GitHub Actions |
 
 ## インフラ構成
 
-本番は Fly.io の東京リージョンで動かしている（https://stock.deployshelf.dev/ ）。
-構成と決めた理由は [計画書](doc/plans/20261018-deploy-flyio.md) にある。
+本番は、アプリを Fly.io、DB を Neon（サーバーレスの PostgreSQL）で動かしている（https://stock.deployshelf.dev/ ）。
+どちらもシンガポールリージョンに置く。
+Fly.io を選んだ理由は [計画書](doc/plans/20261018-deploy-flyio.md)、DB を Neon に移した経緯は [計画書](doc/plans/20261227-neon-singapore.md) にある。
 Cloudflare のプロキシを挟んだ経緯は [計画書](doc/plans/20261108-cloudflare-proxy.md) にある。
 
 ```mermaid
@@ -43,14 +44,17 @@ flowchart LR
         cdn["プロキシ<br>HTTPS"]
     end
 
-    subgraph fly["Fly.io（東京）"]
+    subgraph fly["Fly.io（シンガポール）"]
         proxy["Fly Proxy<br>HTTPS"]
         app["app<br>FrankenPHP + Laravel"]
         scheduler["scheduler<br>9〜12時に通知、3時に古いデータを削除、4時にバックアップ"]
-        db[("db<br>PostgreSQL 18")]
-        tigris[("Tigris<br>バックアップ")]
     end
 
+    subgraph neon["Neon（シンガポール）"]
+        db[("PostgreSQL 18<br>アクセスが無い間は停止")]
+    end
+
+    tigris[("Tigris<br>バックアップ")]
     resend["Resend<br>メール送信"]
     push["ブラウザの Push サービス"]
     gha["GitHub Actions"]
