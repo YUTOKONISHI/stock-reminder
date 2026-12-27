@@ -171,7 +171,8 @@ API化は既存画面すべてに波及するため実施しない。
 
 ## 実行環境
 - Laravel Sail で開発している。アプリケーションはDockerコンテナ上で動く
-- ホストにnodeもphpも無い。npmもartisanもcomposerもコンテナ経由で叩く
+- ホストにphpは無い。npmもartisanもcomposerもコンテナ経由で叩く
+- ホストのnodeは、Neon CLI（`neon`）を動かすためだけに置いている（`~/.local/lib/node`、2026-12-27、`doc/plans/20261227-neon-singapore.md`）。アプリのnpmには使わない
 - コマンドは `./vendor/bin/sail ...` に揃える（例: `./vendor/bin/sail composer ci:check`）
 - ただしAIエージェントが検証で叩くときは `docker compose exec -T --user sail laravel.test ...` を使う。`--user sail` を外すと root で動き、テストなどの生成物が root 所有になって、sail 側の ESLint やテストが EACCES で落ちる（`.claude/settings.local.json` のフックで止めている）。`vendor/bin/sail` は `AI_AGENT` や `CLAUDECODE` をコンテナへ転送し、pintとphpstanがエージェント向けの出力に切り替わる。phpstanは出力を返さず終了コードだけを返すため、問題が無くても失敗に見える
 

@@ -101,3 +101,26 @@ Neon は Postgres 18 を使えるので、イメージに入っている `pg_dum
 ## 決めること
 
 - 移すかどうか。上の「先に直すこと」をデプロイし、毎分のクエリが止まったのを確かめてから決める
+
+## 追記: 手順1の結果と Neon のリンク（2026-12-27）
+
+**手順1。**
+デプロイ後、本番の DB で `cache` テーブルの `seq_scan` と `idx_scan` を4分あけて2回取り、どちらも増えていないことを確かめた（12:11 と 12:15 UTC、いずれも 81196 と 11123）。
+毎分のクエリは止まった。この結果を見て、Neon に移すことにした。
+
+**Neon のプロジェクト。**
+開発者が作った `cold-shadow-33580272`（組織 `org-purple-meadow-41553962`）を使う。
+リージョンは `aws-ap-southeast-1`、Postgres は 18 で、計画どおりだった。
+
+**Neon CLI はホストで動かす。**
+`neon init` は Claude Code に Neon のプラグインと MCP を入れる。
+Sail のコンテナで動かすとコンテナの中の設定に入るだけで、ホストの Claude Code には届かない。
+そのため、WSL に Node.js v24.18.0（コンテナと同じ版）を `~/.local/lib/node` に置き、`~/.bashrc` で PATH を通して、`npm i -g neon` で CLI を入れた。
+sudo が使えないので、nodejs.org の配布物を SHASUMS256 で確かめて展開した。
+このため、AGENTS.md の「ホストに node が無い」を書き直した。
+
+**リンクの仕方。**
+`neon init -y` を既定のまま動かすと、`neon.ts` を作って package.json に `@neon/config` と `@neon/env` を足し、接続情報（`DATABASE_URL`）を `.env` に書く。
+Laravel は `neon.ts` を読まず、本番の接続情報は fly secrets に置くので、どちらも要らない。
+`neon init` には `.env` への書き込みを止めるフラグが無いので、リンクは `neon link --no-env-pull --no-config` で行い、プラグインは `neon init -y --agent claude-code --no-link --no-config` で入れた。
+リンクで `.neon`（組織、プロジェクト、ブランチの ID）ができ、CLI が `.gitignore` に足した。
