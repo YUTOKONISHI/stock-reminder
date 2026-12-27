@@ -93,6 +93,22 @@ describe('次回購入日', () => {
   });
 });
 
+describe('ストックの登録の案内', () => {
+  it('0件なら、次回購入日の代わりに追加への案内を出す', () => {
+    render(<Dashboard stocks={[]} />);
+
+    expect(screen.getByText('ストックを追加')).toBeInTheDocument();
+    expect(screen.queryByText('次回購入日')).not.toBeInTheDocument();
+  });
+
+  it('1件以上あれば案内を出さない', () => {
+    render(<Dashboard stocks={[stock()]} />);
+
+    expect(screen.queryByText('ストックを追加')).not.toBeInTheDocument();
+    expect(screen.getByText('次回購入日')).toBeInTheDocument();
+  });
+});
+
 describe('購入予定品', () => {
   it('1週間以内のものだけ並べる', () => {
     render(
@@ -172,7 +188,6 @@ describe('購入予定品', () => {
   it('1件も無ければその旨を出す', () => {
     render(<Dashboard stocks={[]} />);
     expect(screen.getByText('1週間以内に購入予定の品はありません')).toBeInTheDocument();
-    expect(screen.getByText('未設定')).toBeInTheDocument();
   });
 
   it('ストック数1のものを先に出す', () => {

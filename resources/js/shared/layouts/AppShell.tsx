@@ -1,6 +1,7 @@
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import {
   faBell,
+  faBox,
   faChevronLeft,
   faGear,
   faHouse,
@@ -12,6 +13,7 @@ import type { ReactNode } from 'react';
 import { dashboard } from '@/routes';
 import notifications from '@/routes/notifications';
 import settings from '@/routes/settings';
+import stocks from '@/routes/stocks';
 import { Toaster } from '@/shared/components/ui/sonner';
 import { logout } from '@/shared/lib/auth';
 
@@ -19,11 +21,10 @@ const NAV_ITEMS = [
   /* ラベルはフッターの1枠に収まる長さにする。「ダッシュボード」は 320px 幅で2行に折れて
    * フッターの高さが変わる。画面名はヘッダーと見出しに出ているので、ここで繰り返さない。 */
   { key: 'dashboard', href: dashboard.url(), icon: faHouse, label: 'ホーム' },
+  { key: 'stocks', href: stocks.index.url(), icon: faBox, label: 'ストック' },
   { key: 'notifications', href: notifications.index.url(), icon: faBell, label: '通知' },
   { key: 'settings', href: settings.index.url(), icon: faGear, label: '設定' },
 ] as const;
-
-const HEADER_ITEMS = NAV_ITEMS.filter((item) => item.key !== 'dashboard');
 
 type NavItem = (typeof NAV_ITEMS)[number];
 
@@ -32,8 +33,8 @@ type NavKey = NavItem['key'];
 type Variant = 'header' | 'bottom';
 
 function navClass(variant: Variant, isActive: boolean): string {
-  /* ボタンの幅はラベルの字数で変わる（「ダッシュボード」と「通知」）。flex-1 で
-   * 4等分しないと、justify-around では各ボタンの中心がずれて見える。 */
+  /* ボタンの幅はラベルの字数で変わる（「ログアウト」と「通知」）。flex-1 で
+   * 5等分しないと、justify-around では各ボタンの中心がずれて見える。 */
   const layout = variant === 'bottom' ? 'flex flex-1 flex-col items-center gap-1 ' : '';
 
   if (isActive) {
@@ -125,7 +126,7 @@ export function AppShell({ title, active, children, backHref }: Props) {
             <h1 className="text-xl font-bold text-ink">{title}</h1>
           </div>
           <div className="flex items-center gap-4">
-            {HEADER_ITEMS.map((item) => (
+            {NAV_ITEMS.map((item) => (
               <NavItemView
                 key={item.key}
                 item={item}

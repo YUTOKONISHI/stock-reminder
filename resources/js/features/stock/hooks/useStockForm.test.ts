@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Category } from '@/shared/types/catalog';
 import type { Stock, StockFormProduct } from '../types';
 import { useStockForm } from './useStockForm';
@@ -135,7 +135,7 @@ describe('消費日数の自動入力', () => {
     const { result } = renderHook(() => useStockForm({ stock: stock(), products: PRODUCTS }));
     act(() => {
       result.current.form.setValue('consumption_interval_days', '20');
-      result.current.markIntervalEdited();
+      result.current.handleIntervalChange();
       result.current.handleProductChange('11');
     });
 
@@ -143,10 +143,116 @@ describe('消費日数の自動入力', () => {
   });
 });
 
+describe('次回購入予定日の自動計算', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-09-05T09:00:00'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function setup(target: Stock | null) {
+    const { result } = renderHook(() => useStockForm({ stock: target, products: PRODUCTS }));
+
+    return {
+      date: () => result.current.form.getValues().next_purchase_date,
+      setQuantity: (value: string) =>
+        act(() => {
+          result.current.form.setValue('quantity', value);
+          result.current.handleQuantityChange();
+        }),
+      setInterval: (value: string) =>
+        act(() => {
+          result.current.form.setValue('consumption_interval_days', value);
+          result.current.handleIntervalChange();
+        }),
+      chooseProduct: (id: string) => act(() => result.current.handleProductChange(id)),
+      setDate: (value: string) =>
+        act(() => {
+          result.current.form.setValue('next_purchase_date', value);
+          result.current.handleDateChange(value);
+        }),
+      leaveDate: () => act(() => result.current.handleDateBlur()),
+      sentDate: () => {
+        void result.current.submit(result.current.form.getValues());
+
+        const method = target === null ? router.post : router.put;
+
+        return (vi.mocked(method).mock.lastCall?.[1] as { next_purchase_date: string | null })
+          .next_purchase_date;
+      },
+    };
+  }
+
+  it('追加では、ストック数と消費日数が揃うと計算した日付が入り、送信は null にする', () => {
+    const form = setup(null);
+
+    form.setQuantity('2');
+    expect(form.date()).toBe('');
+
+    form.chooseProduct('10');
+    expect(form.date()).toBe('2026-10-03');
+    expect(form.sentDate()).toBeNull();
+  });
+
+  it.each(['', '0', '100', '1.5'])('ストック数が「%s」なら空にする', (quantity) => {
+    const form = setup(null);
+
+    form.setQuantity('2');
+    form.setInterval('7');
+    form.setQuantity(quantity);
+
+    expect(form.date()).toBe('');
+  });
+
+  it('編集で何も変えなければ、今の予定日をそのまま送る', () => {
+    expect(setup(stock()).sentDate()).toBe('2026-10-01');
+  });
+
+  it('編集でストック数か消費日数を変えると計算し直し、元の値に戻すと今の予定日に戻る', () => {
+    const form = setup(stock());
+
+    form.setQuantity('3');
+    expect(form.date()).toBe('2026-09-26');
+    expect(form.sentDate()).toBeNull();
+
+    form.setQuantity('2');
+    expect(form.date()).toBe('2026-10-01');
+    expect(form.sentDate()).toBe('2026-10-01');
+
+    form.setInterval('10');
+    expect(form.date()).toBe('2026-09-25');
+  });
+
+  it('手で変えた日付は、ストック数を変えても残して送る', () => {
+    const form = setup(stock());
+
+    form.setDate('2026-12-01');
+    form.setQuantity('3');
+
+    expect(form.date()).toBe('2026-12-01');
+    expect(form.sentDate()).toBe('2026-12-01');
+  });
+
+  it('日付を空にして欄を離れると、値を変えていなくても計算した日付になる', () => {
+    const form = setup(stock());
+
+    form.setDate('');
+    expect(form.date()).toBe('');
+
+    form.leaveDate();
+    expect(form.date()).toBe('2026-09-19');
+    expect(form.sentDate()).toBeNull();
+  });
+});
+
 describe('submit', () => {
   it('新規は product_id を含めて数値に変換して送る', () => {
     const { result } = renderHook(() => useStockForm({ stock: null, products: PRODUCTS }));
 
+    result.current.handleDateChange('2026-10-01');
     result.current.submit({
       category_id: '1',
       product_id: '10',
@@ -169,6 +275,7 @@ describe('submit', () => {
 
   it('編集は product_id を送らない', () => {
     const { result } = renderHook(() => useStockForm({ stock: stock(), products: PRODUCTS }));
+    result.current.handleDateChange('2026-10-01');
     result.current.submit({
       category_id: '1',
       product_id: '10',

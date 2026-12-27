@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { toDateInputValue } from '@/shared/lib/date';
+import { dateInputValueAfterDays, toDateInputValue } from '@/shared/lib/date';
 import type { Category } from '@/shared/types/catalog';
 import { createStock, deleteStock, updateStock } from '../api';
 import type { StockPayload } from '../api';
@@ -25,6 +25,24 @@ const FIELDS: (keyof StockFormValues)[] = [
   'consumption_interval_days',
   'next_purchase_date',
 ];
+
+/** 予定日の欄の値がどこから来たか。initial は開いたときのまま、auto は計算、manual は手入力 */
+type DateSource = 'initial' | 'auto' | 'manual';
+
+/** 入力が揃っていない、または範囲外なら空文字を返す */
+function calculatedDate(quantity: string, intervalDays: string): string {
+  const count = Number(quantity);
+  const days = Number(intervalDays);
+  const isValid =
+    Number.isInteger(count) &&
+    Number.isInteger(days) &&
+    count >= 1 &&
+    count <= 99 &&
+    days >= 1 &&
+    days <= 365;
+
+  return isValid ? dateInputValueAfterDays(count * days) : '';
+}
 
 function stockFormDefaults(stock: Stock | null): StockFormValues {
   if (stock === null) {
@@ -51,6 +69,7 @@ export function useStockForm({ stock, products }: Params) {
   const categoryId = useWatch({ control: form.control, name: 'category_id' });
   const isEdit = stock !== null;
   const intervalEdited = useRef(false);
+  const dateSource = useRef<DateSource>('initial');
 
   const categories = useMemo(() => {
     const unique = new Map<number, Category>();
@@ -68,8 +87,47 @@ export function useStockForm({ stock, products }: Params) {
     [products, categoryId],
   );
 
-  function markIntervalEdited() {
+  function keepsSavedDate(values: StockFormValues): boolean {
+    return (
+      stock !== null &&
+      dateSource.current === 'initial' &&
+      Number(values.quantity) === stock.quantity &&
+      Number(values.consumption_interval_days) === stock.consumption_interval_days
+    );
+  }
+
+  function refreshDate() {
+    if (dateSource.current === 'manual') {
+      return;
+    }
+
+    const values = form.getValues();
+
+    form.setValue(
+      'next_purchase_date',
+      stock !== null && keepsSavedDate(values)
+        ? toDateInputValue(stock.next_purchase_date)
+        : calculatedDate(values.quantity, values.consumption_interval_days),
+    );
+  }
+
+  function handleQuantityChange() {
+    refreshDate();
+  }
+
+  function handleIntervalChange() {
     intervalEdited.current = true;
+    refreshDate();
+  }
+
+  function handleDateChange(value: string) {
+    dateSource.current = value === '' ? 'auto' : 'manual';
+  }
+
+  /* 日付欄は年月日の一部を消しただけでも空文字を返す。入力の途中で計算値に
+   * 置き換えないよう、空欄の補充は欄を離れたときに行う。 */
+  function handleDateBlur() {
+    refreshDate();
   }
 
   function handleCategoryChange() {
@@ -88,6 +146,7 @@ export function useStockForm({ stock, products }: Params) {
       'consumption_interval_days',
       days === null || days === undefined ? '' : String(days),
     );
+    refreshDate();
   }
 
   function applyErrors(errors: Record<string, string>) {
@@ -99,10 +158,11 @@ export function useStockForm({ stock, products }: Params) {
   }
 
   function submit(values: StockFormValues) {
+    const sendsDate = dateSource.current === 'manual' || keepsSavedDate(values);
     const payload: StockPayload = {
       quantity: Number(values.quantity),
       consumption_interval_days: Number(values.consumption_interval_days),
-      next_purchase_date: values.next_purchase_date === '' ? null : values.next_purchase_date,
+      next_purchase_date: sendsDate ? values.next_purchase_date : null,
     };
 
     if (stock !== null) {
@@ -126,7 +186,10 @@ export function useStockForm({ stock, products }: Params) {
     hasCategory: categoryId !== '',
     categories,
     visibleProducts,
-    markIntervalEdited,
+    handleQuantityChange,
+    handleIntervalChange,
+    handleDateChange,
+    handleDateBlur,
     handleCategoryChange,
     handleProductChange,
     submit,

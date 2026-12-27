@@ -1,9 +1,8 @@
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
-import { faBox, faChevronRight, faShieldHalved, faUser } from '@fortawesome/free-solid-svg-icons';
+import { faChevronRight, faShieldHalved, faUser } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Link } from '@inertiajs/react';
 import profile from '@/routes/profile';
-import stocks from '@/routes/stocks';
 import twoFactor from '@/routes/two-factor';
 import { AppShell } from '@/shared/layouts/AppShell';
 
@@ -20,12 +19,6 @@ const MENU_ITEMS: MenuItem[] = [
     icon: faUser,
     label: '個人情報の変更',
     description: 'ユーザ名・パスワード・世帯人数',
-  },
-  {
-    href: stocks.index.url(),
-    icon: faBox,
-    label: 'ストック管理',
-    description: '消費日数とストック数の登録',
   },
   {
     href: twoFactor.settings.url(),

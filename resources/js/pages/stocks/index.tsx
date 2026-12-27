@@ -2,7 +2,6 @@ import { faChevronRight, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Link } from '@inertiajs/react';
 import type { Stock } from '@/features/stock/types';
-import settingsRoutes from '@/routes/settings';
 import stockRoutes from '@/routes/stocks';
 import { CategoryIcon } from '@/shared/components/CategoryIcon';
 import { Pagination } from '@/shared/components/Pagination';
@@ -17,7 +16,9 @@ type Props = {
 
 export default function Stocks({ stocks }: Props) {
   return (
-    <AppShell title="ストック管理" active="settings" backHref={settingsRoutes.index.url()}>
+    <AppShell title="ストック管理" active="stocks">
+      <h1 className="mb-6 text-center text-xl font-bold text-ink md:hidden">ストック管理</h1>
+
       {/* 追加ボタンは画面に固定されているので、最後の行がその下に隠れないよう余白を足す */}
       <div className="max-w-3xl pb-20 md:pb-0">
         {stocks.data.length === 0 ? (

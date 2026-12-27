@@ -44,6 +44,11 @@ export function toDateInputValue(value: string): string {
   return format(parseISO(value), 'yyyy-MM-dd');
 }
 
+/** 今日の days 日後を input[type=date] の value の形式で返す */
+export function dateInputValueAfterDays(days: number): string {
+  return format(addDays(new Date(), days), 'yyyy-MM-dd');
+}
+
 export function isToday(value: string): boolean {
   return isTodayFns(parseISO(value));
 }

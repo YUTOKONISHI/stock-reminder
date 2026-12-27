@@ -1,7 +1,12 @@
+import { faPlus } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { Link } from '@inertiajs/react';
 import { ja } from 'date-fns/locale';
 import { InstallCard } from '@/features/install/components/InstallCard';
 import { DueStockRow } from '@/features/stock/components/DueStockRow';
 import type { Stock } from '@/features/stock/types';
+import stockRoutes from '@/routes/stocks';
+import { Button } from '@/shared/components/ui/button';
 import { Calendar } from '@/shared/components/ui/calendar';
 import { Card, CardContent } from '@/shared/components/ui/card';
 import { AppShell } from '@/shared/layouts/AppShell';
@@ -94,41 +99,64 @@ export default function Dashboard({ stocks }: Props) {
     <AppShell title="ダッシュボード" active="dashboard">
       <InstallCard />
 
-      <Card className="mb-8">
-        <CardContent className="flex flex-col gap-2">
-          {/* 予定日を過ぎたものがあると、最小値である次回購入日も過去になる。
-              「次回購入日」のままだと言葉と中身が食い違うので、見出しごと言い換える。 */}
-          <p className={isOverdue ? 'text-xs font-bold text-urgent-700' : 'text-xs text-ink-muted'}>
-            {isOverdue ? '買い忘れ' : '次回購入日'}
-          </p>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <p className={`text-3xl font-bold ${isOverdue ? 'text-urgent-700' : 'text-ink'}`}>
-                {nextPurchaseDate ? formatMonthDayWithWeekday(nextPurchaseDate) : '未設定'}
-              </p>
-              {isOverdue && nextPurchaseDate && (
-                <span className="rounded-full bg-urgent-600 px-2 text-xs font-medium text-white">
-                  <span className="font-numeric">{-daysUntil(nextPurchaseDate)}</span>日超過
-                </span>
-              )}
-            </div>
-            <div className="flex gap-6">
-              <p className="flex flex-col">
-                <span
-                  className={`font-numeric text-2xl font-bold ${dueTodayStocks.length > 0 ? 'text-urgent-600' : 'text-ink'}`}
-                >
-                  {dueTodayStocks.length}
-                </span>
-                <span className="text-xs text-ink-muted">今日まで</span>
-              </p>
-              <p className="flex flex-col">
-                <span className="font-numeric text-2xl font-bold text-ink">{dueStocks.length}</span>
-                <span className="text-xs text-ink-muted">1週間以内</span>
+      {nextPurchaseDate === null ? (
+        <Card className="mb-8">
+          <CardContent className="flex flex-col gap-4">
+            <div>
+              <p className="font-bold text-ink">まずはストックを登録しましょう</p>
+              <p className="mt-1 text-ink-muted">
+                切らすと困るものを登録すると、次に買う日が決まり、当日の朝に通知できます。
               </p>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+            <Button asChild className="w-full md:w-auto md:self-start">
+              <Link href={stockRoutes.create.url()}>
+                <FontAwesomeIcon icon={faPlus} />
+                ストックを追加
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="mb-8">
+          <CardContent className="flex flex-col gap-2">
+            {/* 予定日を過ぎたものがあると、最小値である次回購入日も過去になる。
+                「次回購入日」のままだと言葉と中身が食い違うので、見出しごと言い換える。 */}
+            <p
+              className={isOverdue ? 'text-xs font-bold text-urgent-700' : 'text-xs text-ink-muted'}
+            >
+              {isOverdue ? '買い忘れ' : '次回購入日'}
+            </p>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <p className={`text-3xl font-bold ${isOverdue ? 'text-urgent-700' : 'text-ink'}`}>
+                  {formatMonthDayWithWeekday(nextPurchaseDate)}
+                </p>
+                {isOverdue && (
+                  <span className="rounded-full bg-urgent-600 px-2 text-xs font-medium text-white">
+                    <span className="font-numeric">{-daysUntil(nextPurchaseDate)}</span>日超過
+                  </span>
+                )}
+              </div>
+              <div className="flex gap-6">
+                <p className="flex flex-col">
+                  <span
+                    className={`font-numeric text-2xl font-bold ${dueTodayStocks.length > 0 ? 'text-urgent-600' : 'text-ink'}`}
+                  >
+                    {dueTodayStocks.length}
+                  </span>
+                  <span className="text-xs text-ink-muted">今日まで</span>
+                </p>
+                <p className="flex flex-col">
+                  <span className="font-numeric text-2xl font-bold text-ink">
+                    {dueStocks.length}
+                  </span>
+                  <span className="text-xs text-ink-muted">1週間以内</span>
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="md:grid md:grid-cols-2 md:gap-8">
         <Card className="mb-8 md:mb-0">
