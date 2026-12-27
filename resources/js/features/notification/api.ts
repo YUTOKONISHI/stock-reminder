@@ -1,3 +1,4 @@
+import type { VisitOptions } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import notifications from '@/routes/notifications';
 import pushSubscriptions from '@/routes/push-subscriptions';
@@ -10,32 +11,41 @@ export type PushSubscriptionPayload = {
   };
 };
 
-export function storePushSubscription(payload: PushSubscriptionPayload) {
-  return new Promise<boolean>((resolve) => {
-    let saved = false;
-    router.post(pushSubscriptions.store.url(), payload, {
-      preserveScroll: true,
-      preserveState: true,
-      onSuccess: () => {
-        saved = true;
-      },
-      onFinish: () => resolve(saved),
-    });
-  });
+export function storePushSubscription(payload: PushSubscriptionPayload, signal: AbortSignal) {
+  return sendWithoutCommonToast(signal, (options) =>
+    router.post(pushSubscriptions.store.url(), payload, options),
+  );
 }
 
-export function destroyPushSubscription(endpoint: string) {
-  return new Promise<boolean>((resolve) => {
-    let destroyed = false;
+export function destroyPushSubscription(endpoint: string, signal: AbortSignal) {
+  return sendWithoutCommonToast(signal, (options) =>
+    router.delete(pushSubscriptions.destroy.url(), { data: { endpoint }, ...options }),
+  );
+}
 
-    router.delete(pushSubscriptions.destroy.url(), {
-      data: { endpoint },
+/** 失敗しても共通のトーストを出さず、成否を返す。知らせるのは呼び出し側の役目。 */
+function sendWithoutCommonToast(signal: AbortSignal, send: (options: VisitOptions) => void) {
+  return new Promise<boolean>((resolve) => {
+    if (signal.aborted) {
+      resolve(false);
+
+      return;
+    }
+
+    let succeeded = false;
+
+    send({
       preserveScroll: true,
       preserveState: true,
+      onCancelToken: ({ cancel }) => signal.addEventListener('abort', () => cancel()),
+      /* false を返すと、Inertia は router.on のイベントを呼び出さない。 */
+      onNetworkError: () => false,
+      onHttpException: () => false,
       onSuccess: () => {
-        destroyed = true;
+        succeeded = true;
       },
-      onFinish: () => resolve(destroyed),
+      /* 中止したときも呼ばれる。 */
+      onFinish: () => resolve(succeeded),
     });
   });
 }

@@ -1,5 +1,7 @@
 import { faBell } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { Loader2Icon } from 'lucide-react';
+import { useRef } from 'react';
 import { toast } from 'sonner';
 import { AddToHomeScreenSteps } from '@/features/install/components/AddToHomeScreenSteps';
 import {
@@ -14,6 +16,13 @@ import type { NotificationLog } from '@/features/notification/types';
 import { Pagination } from '@/shared/components/Pagination';
 import { Button } from '@/shared/components/ui/button';
 import { Card, CardContent } from '@/shared/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/components/ui/dialog';
 import { Switch } from '@/shared/components/ui/switch';
 import { AppShell } from '@/shared/layouts/AppShell';
 import { formatDate } from '@/shared/lib/date';
@@ -32,9 +41,11 @@ type Props = {
 export default function Notifications({ notifications, vapidPublicKey }: Props) {
   const {
     status: subscriptionStatus,
+    progress,
     subscribe,
     unsubscribe,
   } = usePushSubscription(vapidPublicKey);
+  const switchRef = useRef<HTMLButtonElement>(null);
   const subscribed = subscriptionStatus === 'on';
   const disabled = subscriptionStatus !== 'off' && subscriptionStatus !== 'on';
   const needsInstall = subscriptionStatus === 'needs-install';
@@ -69,17 +80,30 @@ export default function Notifications({ notifications, vapidPublicKey }: Props) 
       <section className="mb-8">
         <h2 className="mb-4 text-xl font-bold text-ink">通知設定</h2>
         <Card>
-          <CardContent className="flex items-center justify-between gap-4">
-            <label htmlFor="push-enabled" className="flex flex-col">
-              <span className="text-ink">通知を有効にする</span>
-              <span className="text-xs text-ink-muted">買う日の朝9時に届きます</span>
-            </label>
-            <Switch
-              id="push-enabled"
-              checked={subscribed}
-              disabled={disabled}
-              onCheckedChange={(next) => (next ? subscribe() : unsubscribe())}
-            />
+          <CardContent>
+            <div className="flex items-center justify-between gap-4">
+              <label htmlFor="push-enabled" className="flex flex-col">
+                <span className="text-ink">通知を有効にする</span>
+                <span className="text-xs text-ink-muted">買う日の朝9時に届きます</span>
+              </label>
+              <Switch
+                ref={switchRef}
+                id="push-enabled"
+                className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                checked={subscribed}
+                disabled={disabled}
+                aria-disabled={progress !== 'idle'}
+                onCheckedChange={(next) => (next ? subscribe() : unsubscribe())}
+              />
+            </div>
+            {/* 後から差し込むと読み上げられないことがあるので、枠は常に置く。 */}
+            <div role="status">
+              {progress === 'requesting-permission' && (
+                <p className="pt-6 text-xs text-ink-muted">
+                  ブラウザの確認画面で、通知を許可してください
+                </p>
+              )}
+            </div>
           </CardContent>
           {needsInstall && (
             <CardContent>
@@ -97,6 +121,22 @@ export default function Notifications({ notifications, vapidPublicKey }: Props) 
             </CardContent>
           )}
         </Card>
+        <Dialog open={progress === 'processing'}>
+          <DialogContent
+            className="sm:max-w-sm"
+            showCloseButton={false}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              switchRef.current?.focus();
+            }}
+          >
+            <Loader2Icon aria-hidden className="mx-auto size-8 animate-spin text-primary" />
+            <DialogHeader className="sm:text-center">
+              <DialogTitle>通知の設定を変えています</DialogTitle>
+              <DialogDescription>そのままお待ちください</DialogDescription>
+            </DialogHeader>
+          </DialogContent>
+        </Dialog>
       </section>
 
       <section>

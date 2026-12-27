@@ -323,6 +323,9 @@ CSP とクリックジャッキング対策が効くのは HTML のページな�
 画面は遷移せず、入力した内容も残る。
 トーストを描く `Toaster` は `AppShell`、`AuthCard`、管理画面のダッシュボードに置いてある。
 
+通知の購読の保存と削除では、このトーストを出さない。
+通信ごとの `onNetworkError` と `onHttpException` で `false` を返し、失敗は Push通知画面のトーストだけで知らせる（[notification.md](notification.md)）。
+
 アプリを開く時点でオフラインなら、Service Worker がオフライン画面（`resources/pwa/offline.html`）を返す。
 
 ## バックアップ
