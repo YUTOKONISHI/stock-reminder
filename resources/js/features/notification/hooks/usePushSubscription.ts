@@ -83,11 +83,11 @@ export function usePushSubscription(vapidPublicKey: string) {
       setStatus(subscribed ? 'on' : 'off');
 
       if (!subscribed) {
-        showFailure('Push通知をONにできませんでした');
+        showFailure('通知を有効にできませんでした');
       }
     } catch (error) {
       console.error(error);
-      showFailure('Push通知をONにできませんでした');
+      showFailure('通知を有効にできませんでした');
     } finally {
       finish();
     }
@@ -113,7 +113,7 @@ export function usePushSubscription(vapidPublicKey: string) {
     });
 
     if (!unsubscribed) {
-      showFailure('Push通知をOFFにできませんでした');
+      showFailure('通知を無効にできませんでした');
     }
 
     finish();

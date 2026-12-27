@@ -263,7 +263,7 @@ describe('通知スイッチ', () => {
 });
 
 describe('通知スイッチの待ち表示', () => {
-  const guide = 'ブラウザの確認画面で、通知を許可してください';
+  const guide = '確認画面が表示されたら、通知を許可してください';
 
   it('何もしていなければ、モーダルも案内も出さない', () => {
     render(page());
@@ -287,7 +287,7 @@ describe('通知スイッチの待ち表示', () => {
     pushProgress = 'processing';
     render(page());
 
-    const dialog = screen.getByRole('dialog', { name: '通知の設定を変えています' });
+    const dialog = screen.getByRole('dialog', { name: '通知の設定を変更しています' });
 
     expect(dialog).toHaveAccessibleDescription('そのままお待ちください');
     expect(within(dialog).queryByRole('button')).not.toBeInTheDocument();

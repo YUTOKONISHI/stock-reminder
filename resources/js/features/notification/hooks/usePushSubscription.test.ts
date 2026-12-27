@@ -137,8 +137,8 @@ function expectFailed(message: string) {
   });
 }
 
-const ON_FAILED = 'Push通知をONにできませんでした';
-const OFF_FAILED = 'Push通知をOFFにできませんでした';
+const ON_FAILED = '通知を有効にできませんでした';
+const OFF_FAILED = '通知を無効にできませんでした';
 
 function respondToStore(saved: boolean) {
   vi.mocked(router.post).mockImplementationOnce(((

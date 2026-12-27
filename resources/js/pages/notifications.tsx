@@ -100,7 +100,7 @@ export default function Notifications({ notifications, vapidPublicKey }: Props) 
             <div role="status">
               {progress === 'requesting-permission' && (
                 <p className="pt-6 text-xs text-ink-muted">
-                  ブラウザの確認画面で、通知を許可してください
+                  確認画面が表示されたら、通知を許可してください
                 </p>
               )}
             </div>
@@ -132,7 +132,7 @@ export default function Notifications({ notifications, vapidPublicKey }: Props) 
           >
             <Loader2Icon aria-hidden className="mx-auto size-8 animate-spin text-primary" />
             <DialogHeader className="sm:text-center">
-              <DialogTitle>通知の設定を変えています</DialogTitle>
+              <DialogTitle>通知の設定を変更しています</DialogTitle>
               <DialogDescription>そのままお待ちください</DialogDescription>
             </DialogHeader>
           </DialogContent>
