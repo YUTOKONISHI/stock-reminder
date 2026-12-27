@@ -1,9 +1,12 @@
 import { router } from '@inertiajs/react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PushSubscriptionStatus } from '@/features/notification/hooks/usePushSubscription';
+import type {
+  PushSubscriptionProgress,
+  PushSubscriptionStatus,
+} from '@/features/notification/hooks/usePushSubscription';
 import type { NotificationLog } from '@/features/notification/types';
 import type { Paginated } from '@/shared/types/pagination';
 import Notifications from './notifications';
@@ -22,13 +25,19 @@ vi.mock('sonner', () => ({
 }));
 
 /* usePushSubscription には専用のテストがあるので、ここは状態と関数だけ差し替える。
- * status はテストごとに beforeEach で 'off' へ戻す。 */
+ * status と progress はテストごとに beforeEach で戻す。 */
 let pushStatus: PushSubscriptionStatus = 'off';
+let pushProgress: PushSubscriptionProgress = 'idle';
 const subscribe = vi.fn();
 const unsubscribe = vi.fn();
 
 vi.mock('@/features/notification/hooks/usePushSubscription', () => ({
-  usePushSubscription: () => ({ status: pushStatus, subscribe, unsubscribe }),
+  usePushSubscription: () => ({
+    status: pushStatus,
+    progress: pushProgress,
+    subscribe,
+    unsubscribe,
+  }),
 }));
 
 function notification(overrides: Partial<NotificationLog> = {}): NotificationLog {
@@ -61,6 +70,10 @@ function renderPage(notifications: NotificationLog[] = [notification()]) {
   );
 }
 
+function page() {
+  return <Notifications notifications={paginated([])} vapidPublicKey="dummy-key" />;
+}
+
 function patchOptions(call = 0) {
   return vi.mocked(router.patch).mock.calls[call][2] as {
     onSuccess?: () => void;
@@ -70,6 +83,7 @@ function patchOptions(call = 0) {
 
 beforeEach(() => {
   pushStatus = 'off';
+  pushProgress = 'idle';
   vi.clearAllMocks();
 });
 
@@ -245,5 +259,55 @@ describe('通知スイッチ', () => {
     fireEvent.click(screen.getByRole('switch'));
 
     expect(unsubscribe).toHaveBeenCalled();
+  });
+});
+
+describe('通知スイッチの待ち表示', () => {
+  const guide = '確認画面が表示されたら、通知を許可してください';
+
+  it('何もしていなければ、モーダルも案内も出さない', () => {
+    render(page());
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(screen.getByRole('switch')).toHaveAttribute('aria-disabled', 'false');
+  });
+
+  it('許可待ちでは案内を出し、モーダルは出さない', () => {
+    pushProgress = 'requesting-permission';
+    render(page());
+
+    expect(screen.getByRole('status')).toHaveTextContent(guide);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('switch')).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('switch')).toBeEnabled();
+  });
+
+  it('処理中はモーダルを出し、Escでは閉じない', () => {
+    pushProgress = 'processing';
+    render(page());
+
+    const dialog = screen.getByRole('dialog', { name: '通知の設定を変更しています' });
+
+    expect(dialog).toHaveAccessibleDescription('そのままお待ちください');
+    expect(within(dialog).queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByText(guide)).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { hidden: true })).toHaveAttribute('aria-disabled', 'true');
+
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('モーダルが閉じるとスイッチにフォーカスを戻す', async () => {
+    pushProgress = 'processing';
+    const { rerender } = render(page());
+    expect(screen.getByRole('switch', { hidden: true })).not.toHaveFocus();
+
+    pushProgress = 'idle';
+    rerender(page());
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('switch')).toHaveFocus());
   });
 });
