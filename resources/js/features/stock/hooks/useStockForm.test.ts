@@ -53,13 +53,13 @@ beforeEach(() => {
 });
 
 describe('初期値', () => {
-  it('新規なら全項目が空になる', () => {
+  it('新規ならストック数だけ1で、ほかは空になる', () => {
     const { result } = renderHook(() => useStockForm({ stock: null, products: PRODUCTS }));
 
     expect(result.current.form.getValues()).toEqual({
       category_id: '',
       product_id: '',
-      quantity: '',
+      quantity: '1',
       consumption_interval_days: '',
       next_purchase_date: '',
     });
@@ -185,6 +185,13 @@ describe('次回購入予定日の自動計算', () => {
       },
     };
   }
+
+  it('追加では、商品を選ぶだけでストック数1の日付が入る', () => {
+    const form = setup(null);
+
+    form.chooseProduct('10');
+    expect(form.date()).toBe('2026-09-19');
+  });
 
   it('追加では、ストック数と消費日数が揃うと計算した日付が入り、送信は null にする', () => {
     const form = setup(null);

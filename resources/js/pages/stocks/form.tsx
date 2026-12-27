@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import { CategoryRadioGroup } from '@/features/stock/components/CategoryRadioGroup';
 import { useStockForm } from '@/features/stock/hooks/useStockForm';
 import type { Stock, StockFormProduct } from '@/features/stock/types';
 import profileRoutes from '@/routes/profile';
@@ -93,28 +94,45 @@ export default function StockForm({ products, stock }: Props) {
               rules={{ required: 'カテゴリを選択してください' }}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>カテゴリ</FormLabel>
-                  <Select
-                    value={field.value}
-                    onValueChange={(value) => {
-                      field.onChange(value);
-                      handleCategoryChange();
-                    }}
-                    disabled={isEdit}
-                  >
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="選択してください" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {categories.map((category) => (
-                        <SelectItem key={category.id} value={String(category.id)}>
-                          {category.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  {isEdit ? (
+                    <>
+                      <FormLabel>カテゴリ</FormLabel>
+                      <Select value={field.value} disabled>
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {categories.map((category) => (
+                            <SelectItem key={category.id} value={String(category.id)}>
+                              {category.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </>
+                  ) : (
+                    <>
+                      <FormLabel id="category-label" htmlFor={undefined}>
+                        カテゴリ
+                      </FormLabel>
+                      <FormControl>
+                        <CategoryRadioGroup
+                          aria-labelledby="category-label"
+                          name={field.name}
+                          value={field.value}
+                          categories={categories}
+                          inputRef={field.ref}
+                          onBlur={field.onBlur}
+                          onChange={(value) => {
+                            field.onChange(value);
+                            handleCategoryChange();
+                          }}
+                        />
+                      </FormControl>
+                    </>
+                  )}
                   <FormMessage />
                 </FormItem>
               )}
@@ -179,6 +197,7 @@ export default function StockForm({ products, stock }: Props) {
                         field.onChange(event);
                         handleQuantityChange();
                       }}
+                      onFocus={(event) => event.target.select()}
                     />
                   </FormControl>
                   <FormMessage />

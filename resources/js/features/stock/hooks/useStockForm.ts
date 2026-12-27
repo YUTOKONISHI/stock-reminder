@@ -49,7 +49,7 @@ function stockFormDefaults(stock: Stock | null): StockFormValues {
     return {
       category_id: '',
       product_id: '',
-      quantity: '',
+      quantity: '1',
       consumption_interval_days: '',
       next_purchase_date: '',
     };
