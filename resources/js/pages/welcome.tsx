@@ -2,7 +2,7 @@ import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import { faBell, faCalendarDays, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Head, Link } from '@inertiajs/react';
-import { login } from '@/routes';
+import { login, register } from '@/routes';
 import { Button } from '@/shared/components/ui/button';
 
 type Step = {
@@ -56,7 +56,10 @@ export default function Welcome() {
         </ul>
 
         <Button asChild className="mt-8 w-full">
-          <Link href={login.url()}>利用開始</Link>
+          <Link href={register.url()}>新規登録</Link>
+        </Button>
+        <Button asChild variant="outline" className="mt-3 w-full">
+          <Link href={login.url()}>ログイン</Link>
         </Button>
       </main>
     </div>

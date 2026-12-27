@@ -37,7 +37,10 @@ export default function StockForm({ products, stock }: Props) {
     hasCategory,
     categories,
     visibleProducts,
-    markIntervalEdited,
+    handleQuantityChange,
+    handleIntervalChange,
+    handleDateChange,
+    handleDateBlur,
     handleCategoryChange,
     handleProductChange,
     submit,
@@ -50,7 +53,7 @@ export default function StockForm({ products, stock }: Props) {
    * 商品マスタが空のときも同じ画面になるため、理由は書き分けない。 */
   if (!isEdit && products.length === 0) {
     return (
-      <AppShell title={title} active="settings" backHref={stockRoutes.index.url()}>
+      <AppShell title={title} active="stocks" backHref={stockRoutes.index.url()}>
         <div className="max-w-xl">
           <p className="font-medium text-ink">追加できる商品がありません</p>
           <p className="mt-2 text-ink-muted">
@@ -66,7 +69,7 @@ export default function StockForm({ products, stock }: Props) {
   }
 
   return (
-    <AppShell title={title} active="settings" backHref={stockRoutes.index.url()}>
+    <AppShell title={title} active="stocks" backHref={stockRoutes.index.url()}>
       <div className="max-w-xl">
         {!isEdit && auth.user.household_size === null && (
           <div className="mb-4 rounded-xl border border-line bg-primary-50 p-4">
@@ -166,7 +169,17 @@ export default function StockForm({ products, stock }: Props) {
                 <FormItem>
                   <FormLabel>ストック数</FormLabel>
                   <FormControl>
-                    <Input type="number" min={1} max={99} placeholder="ストック数" {...field} />
+                    <Input
+                      type="number"
+                      min={1}
+                      max={99}
+                      placeholder="ストック数"
+                      {...field}
+                      onChange={(event) => {
+                        field.onChange(event);
+                        handleQuantityChange();
+                      }}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -193,7 +206,7 @@ export default function StockForm({ products, stock }: Props) {
                       {...field}
                       onChange={(event) => {
                         field.onChange(event);
-                        markIntervalEdited();
+                        handleIntervalChange();
                       }}
                     />
                   </FormControl>
@@ -210,10 +223,21 @@ export default function StockForm({ products, stock }: Props) {
                 <FormItem>
                   <FormLabel>次回購入予定日</FormLabel>
                   <FormControl>
-                    <Input type="date" {...field} />
+                    <Input
+                      type="date"
+                      {...field}
+                      onChange={(event) => {
+                        field.onChange(event);
+                        handleDateChange(event.target.value);
+                      }}
+                      onBlur={() => {
+                        field.onBlur();
+                        handleDateBlur();
+                      }}
+                    />
                   </FormControl>
                   <FormDescription>
-                    設定しない場合、最終更新日＋（消費日数 × ストック数）で自動設定されます。
+                    ストック数と消費日数から自動で入ります。変えることもできます。
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
